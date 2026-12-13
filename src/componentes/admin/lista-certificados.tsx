@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Download, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Download, Eye, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BotonEliminar } from "@/componentes/admin/boton-eliminar";
@@ -8,6 +8,7 @@ import { BotonDescargarZip, type ItemZip } from "@/componentes/admin/descargar-z
 import { useOrganizacion } from "@/componentes/organizacion";
 import { etiquetaTipo } from "@/lib/tipos";
 import { BotonRegenerar, BotonRegenerarTodos } from "@/componentes/admin/regenerar";
+import { VerCertificado } from "@/componentes/admin/ver-certificado";
 import type { CertificadoRegenerable } from "@/lib/regenerar";
 
 export type FilaLista = {
@@ -18,6 +19,11 @@ export type FilaLista = {
   clave: string;
   // Título y correos en una línea.
   detalle: string;
+  // Para la vista previa: título, correos que lo descargan y, si no hay
+  // correos, el nombre con que se busca en el portal.
+  titulo: string;
+  correos: string[];
+  nombreBusqueda: string;
   descargas: number;
   ultimaDescarga: string;
   generado: string;
@@ -123,6 +129,7 @@ export function ListaCertificados({
 }) {
   const org = useOrganizacion();
   const [seleccion, setSeleccion] = useSeleccion(org.slug);
+  const [viendo, setViendo] = useState<FilaLista | null>(null);
   const marcadas = Object.values(seleccion);
   const enPagina = filas.filter((f) => seleccion[f.id]).length;
   const todasPagina = filas.length > 0 && enPagina === filas.length;
@@ -157,6 +164,7 @@ export function ListaCertificados({
 
   return (
     <div className="flex flex-col gap-3">
+      {viendo && <VerCertificado certificado={viendo} onCerrar={() => setViendo(null)} />}
       {marcadas.length > 0 && (
         <div
           className="sticky top-2 z-10 flex flex-col gap-2 rounded-md border border-brand bg-surface-raised p-3 shadow-card sm:flex-row sm:items-center sm:justify-between"
@@ -217,8 +225,12 @@ export function ListaCertificados({
                   {f.descargas} descarga(s) · generado {f.generado}
                 </p>
                 {f.desactualizado && <MarcaDesactualizado />}
-                {/* Columnas iguales que siempre caben (2 o 3 botones según la cuenta). */}
+                {/* Columnas iguales que siempre caben (3 o 4 botones según la cuenta). */}
                 <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2 [&>*]:min-w-0 [&>*]:px-2 [&>*]:text-small">
+                  <button type="button" onClick={() => setViendo(f)} className="boton-secundario flex-1">
+                    <Eye aria-hidden size={16} strokeWidth={1.75} />
+                    Ver
+                  </button>
                   <a
                     href={`/api/${org.slug}/admin/certificados/${f.id}`}
                     className="boton-secundario flex-1"
@@ -263,9 +275,14 @@ export function ListaCertificados({
                 {/* w-full + max-w-0: el nombre usa el espacio que sobra y se
                     corta con "…" en vez de ensanchar la tabla. */}
                 <td className="w-full max-w-0 px-3 py-2.5">
-                  <span className="block truncate font-medium" title={f.nombre}>
+                  <button
+                    type="button"
+                    onClick={() => setViendo(f)}
+                    className="block max-w-full cursor-pointer truncate text-left font-medium hover:text-brand hover:underline"
+                    title={f.nombre}
+                  >
                     {f.nombre}
-                  </span>
+                  </button>
                   {f.clave && (
                     <span className="block truncate text-small text-ink-muted">
                       Clave: {f.clave}
@@ -294,6 +311,15 @@ export function ListaCertificados({
                 </td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right">
                   <div className="flex justify-end gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setViendo(f)}
+                      aria-label="Ver certificado y correos"
+                      data-tooltip="Ver certificado y correos"
+                      className="boton-icono con-tooltip"
+                    >
+                      <Eye aria-hidden size={16} strokeWidth={1.75} />
+                    </button>
                     <a
                       href={`/api/${org.slug}/admin/certificados/${f.id}`}
                       aria-label="Descargar PDF"

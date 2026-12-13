@@ -9,6 +9,8 @@ export const EVENTOS_BITACORA: Record<string, string> = {
   "admin.publicar": "Panel · publicación",
   "admin.eliminar": "Panel · eliminación",
   "admin.descargar_pdf": "Panel · descarga de PDF",
+  "admin.correos": "Panel · cambio de correos",
+  "admin.ver_pdf": "Panel · vista previa de PDF",
   "admin.lista_zip": "Panel · lista para ZIP",
   "admin.zip": "Panel · ZIP",
   "admin.informe_excel": "Panel · informe Excel",

@@ -164,6 +164,9 @@ export default async function Certificados({
                   ? f.clave_original
                   : "",
               detalle: detalle(f),
+              titulo: f.datos?.titulo ?? "",
+              correos: f.correos ?? [],
+              nombreBusqueda: f.clave_original,
               descargas: f.descargas,
               ultimaDescarga: f.ultima_descarga ? fecha.format(new Date(f.ultima_descarga)) : "",
               generado: fecha.format(new Date(f.actualizado_en)),

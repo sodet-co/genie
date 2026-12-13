@@ -10,6 +10,8 @@ import { reportar, textoError } from "@/lib/bitacora-cliente";
 
 type Modo = "correo" | "nombre";
 type Resultado = { id: string; nombre: string; tipo: string; titulo: string };
+// Búsquedas por correo sin resultado tras las que se propone usar el nombre.
+const FALLOS_PARA_SUGERIR_NOMBRE = 2;
 type Estado = { tipo: "ok" | "error"; texto: string } | null;
 
 function nombreDesdeCabecera(cabecera: string | null, porDefecto: string) {
@@ -41,6 +43,7 @@ export function FormularioDescarga() {
   const [resultados, setResultados] = useState<Resultado[] | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [estado, setEstado] = useState<Estado>(null);
+  const [fallosCorreo, setFallosCorreo] = useState(0);
 
   function cambiarModo(nuevo: Modo) {
     setModo(nuevo);
@@ -84,12 +87,16 @@ export function FormularioDescarga() {
         body: JSON.stringify(datos),
       });
       if (!respuesta.ok) {
+        // Solo "no encontrado": un límite de intentos o un error del servidor
+        // no dicen nada sobre el correo.
+        if (modo === "correo" && respuesta.status === 404) setFallosCorreo((n) => n + 1);
         setEstado({
           tipo: "error",
           texto: await mensajeDeError(respuesta, "No se pudo buscar el certificado."),
         });
         return;
       }
+      setFallosCorreo(0);
       const { certificados } = (await respuesta.json()) as { certificados: Resultado[] };
       if (certificados.length === 1) {
         await bajar({ ...datos, id: certificados[0].id }, "certificado.pdf");
@@ -247,6 +254,8 @@ export function FormularioDescarga() {
     );
   }
 
+  const sugerirNombre = modo === "correo" && fallosCorreo >= FALLOS_PARA_SUGERIR_NOMBRE;
+
   return (
     <form onSubmit={buscar} className="mt-6 flex flex-col gap-4">
       <label className="etiqueta">
@@ -272,7 +281,24 @@ export function FormularioDescarga() {
         {ocupado === "buscar" ? "Buscando…" : "Buscar mis certificados"}
       </button>
       {estado && <Mensaje tipo={estado.tipo}>{estado.texto}</Mensaje>}
-      <button
+      {sugerirNombre && (
+        <div role="status" className="flex flex-col gap-3 rounded-md border border-border bg-surface-sunken p-3">
+          <p className="text-ink">
+            ¿Sigues sin encontrarlo? Puede que tu inscripción haya quedado sin correo. En ese caso,
+            tu certificado se busca con tu nombre completo.
+          </p>
+          <button
+            type="button"
+            onClick={() => cambiarModo("nombre")}
+            disabled={ocupado !== null}
+            className="boton-secundario"
+          >
+            <Search aria-hidden size={16} strokeWidth={1.75} />
+            Buscar con mi nombre completo
+          </button>
+        </div>
+      )}
+      {!sugerirNombre && <button
         type="button"
         onClick={() => cambiarModo(modo === "correo" ? "nombre" : "correo")}
         className="enlace self-start text-small"
@@ -280,7 +306,7 @@ export function FormularioDescarga() {
         {modo === "correo"
           ? "¿No registraste correo? Busca con tu nombre completo"
           : "Buscar con mi correo registrado"}
-      </button>
+      </button>}
     </form>
   );
 }
